@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Betting & Income Platform</title>
+<style>
+body { font-family: Arial, sans-serif; background:#f4f4f4; margin:0; padding:0; }
+header { background:#007bff; color:#fff; padding:15px; display:flex; justify-content:space-between; align-items:center; }
+header .balance { font-size:18px; }
+header .customer-care a { color:#fff; text-decoration:none; font-weight:bold; background:#28a745; padding:6px 10px; border-radius:5px; }
+.container { padding:20px; max-width:1000px; margin:auto; }
+.form-section { background:#fff; padding:20px; border-radius:8px; margin-bottom:15px; box-shadow:0 2px 5px rgba(0,0,0,0.1); }
+.form-section input, .form-section select { padding:8px; margin:5px 0; width:100%; border-radius:5px; border:1px solid #ccc; }
+.form-section button { padding:10px 20px; background:#007bff; color:#fff; border:none; border-radius:5px; cursor:pointer; margin-top:10px; }
+.form-section button:hover{background:#0056b3;}
+.plan, .bet { background:#fff; padding:15px; margin-bottom:15px; border-radius:8px; box-shadow:0 2px 5px rgba(0,0,0,0.1); }
+.plan h3, .bet h3{ margin:0 0 5px; }
+.buy-btn, .bet-btn{ display:inline-block; margin-top:10px; padding:10px 20px; background:#28a745; color:#fff; border:none; border-radius:5px; font-weight:bold; cursor:pointer; }
+.buy-btn:hover, .bet-btn:hover{ background:#218838; }
+.message { margin-top:10px; font-weight:bold; }
+.section-title { margin-bottom:10px; font-size:20px; font-weight:bold; }
+</style>
+</head>
+<body>
+
+<header>
+    <div class="balance">💰 Balance: <span id="balance">0</span></div>
+    <div class="customer-care">
+        <a href="https://wa.me/544665555" target="_blank">Customer Care</a>
+    </div>
+</header>
+
+<div class="container">
+
+<!-- Login / Registration -->
+<div id="auth-section" class="form-section">
+    <h3 class="section-title">Register / Login</h3>
+    <input type="text" id="username" placeholder="নাম">
+    <input type="email" id="email" placeholder="ইমেইল">
+    <input type="password" id="password" placeholder="পাসওয়ার্ড">
+    <button onclick="registerUser()">Register</button>
+    <button onclick="loginUser()">Login</button>
+    <div class="message" id="auth-msg"></div>
+</div>
+
+<!-- Deposit / Withdraw -->
+<div id="bank-section" class="form-section" style="display:none;">
+    <h3 class="section-title">Deposit / Withdraw</h3>
+    <input type="number" id="amount" placeholder="টাকা লিখুন">
+    <button onclick="deposit()">Deposit</button>
+    <button onclick="withdraw()">Withdraw</button>
+    <div class="message" id="bank-msg"></div>
+</div>
+
+<!-- Plans -->
+<div id="plans-section" style="display:none;">
+    <h3 class="section-title">Investment Plans</h3>
+</div>
+
+<!-- Betting Section -->
+<div id="betting-section" style="display:none;">
+    <h3 class="section-title">Betting Section</h3>
+    <div class="form-section">
+        <label>Amount to Bet:</label>
+        <input type="number" id="bet-amount" placeholder="টাকা লিখুন">
+        <label>Choose Option:</label>
+        <select id="bet-option">
+            <option value="win">Win</option>
+            <option value="lose">Lose</option>
+        </select>
+        <button class="bet-btn" onclick="placeBet()">Place Bet</button>
+        <div class="message" id="bet-msg"></div>
+    </div>
+</div>
+
+</div>
+
+<script>
+// ===== User & Balance Management =====
+let users = JSON.parse(localStorage.getItem('users')) || [];
+let currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+let balance = currentUser ? currentUser.balance : 0;
+document.getElementById('balance').innerText = balance;
+
+// ===== Plans =====
+let plans = [
+  {name:"Plan 1", deposit:500, daily:300},
+  {name:"Plan 2", deposit:1000, daily:500},
+  {name:"Plan 3", deposit:2000, daily:800},
+  {name:"Plan 4", deposit:3000, daily:1200},
+  {name:"Plan 5", deposit:4000, daily:1500},
+  {name:"Plan 6", deposit:5000, daily:2000},
+  {name:"Plan 7", deposit:6000, daily:2500},
+  {name:"Plan 8", deposit:7000, daily:3000},
+  {name:"Plan 9", deposit:8000, daily:3500},
+  {name:"Plan 10", deposit:10000, daily:5000}
+];
+
+// ===== Render Plans =====
+function renderPlans(){
+    const container = document.getElementById('plans-section');
+    container.innerHTML = '';
+    plans.forEach((plan,index)=>{
+        let div = document.createElement('div');
+        div.className = 'plan';
+        div.innerHTML = `<h3>${plan.name} - ${plan.deposit} Taka</h3>
+        <p>Daily Income: ${plan.daily}</p>
+        <button class="buy-btn" onclick="buyPlan(${index})">Buy Now</button>
+        <div class="message" id="plan-msg-${index}"></div>`;
+        container.appendChild(div);
+    });
+}
+
+// ===== Auth Functions =====
+function registerUser(){
+    const msgDiv = document.getElementById('auth-msg');
+    let name = document.getElementById('username').value.trim();
+    let email = document.getElementById('email').value.trim().toLowerCase();
+    let pass = document.getElementById('password').value.trim();
+    if(!name || !email || !pass){ msgDiv.style.color="red"; msgDiv.innerText="সব ফিল্ড পূরণ করুন"; return; }
+    if(users.find(u=>u.email===email)){ msgDiv.style.color="red"; msgDiv.innerText="ইমেইল আগে ব্যবহার হয়েছে"; return; }
+    let newUser = {name,email,password:pass,balance:0,plans:[]};
+    users.push(newUser);
+    localStorage.setItem('users',JSON.stringify(users));
+    msgDiv.style.color="green"; msgDiv.innerText="Registration Successful!";
+}
+
+function loginUser(){
+    const msgDiv = document.getElementById('auth-msg');
+    let email = document.getElementById('email').value.trim().toLowerCase();
+    let pass = document.getElementById('password').value.trim();
+    let user = users.find(u=>u.email===email && u.password===pass);
+    if(!user){ msgDiv.style.color="red"; msgDiv.innerText="Invalid Login"; return; }
+    currentUser = user;
+    localStorage.setItem('currentUser',JSON.stringify(currentUser));
+    balance = currentUser.balance;
+    document.getElementById('balance').innerText = balance;
+    document.getElementById('auth-section').style.display="none";
+    document.getElementById('bank-section').style.display="block";
+    document.getElementById('plans-section').style.display="block";
+    document.getElementById('betting-section').style.display="block";
+    renderPlans();
+}
+
+// ===== Deposit / Withdraw =====
+function deposit(){
+    const msgDiv = document.getElementById('bank-msg');
+    let amt = parseInt(document.getElementById('amount').value);
+    if(isNaN(amt)|| amt<=0){ msgDiv.style.color="red"; msgDiv.innerText="ঠিকভাবে টাকা লিখুন"; return; }
+    alert(`টাকা ${amt} Taka বিকাশ নাম্বার 01700000000 এ পাঠানো হয়েছে\n**Balance এখানে বাড়বে না**`);
+    msgDiv.style.color="green"; msgDiv.innerText=`Deposit noted! Balance: ${balance}`;
+    document.getElementById('amount').value='';
+}
+
+function withdraw(){
+    const msgDiv = document.getElementById('bank-msg');
+    let amt = parseInt(document.getElementById('amount').value);
+    if(isNaN(amt)|| amt<=0){ msgDiv.style.color="red"; msgDiv.innerText="ঠিকভাবে টাকা লিখুন"; return; }
+    if(amt>balance){ msgDiv.style.color="red"; msgDiv.innerText="Balance কম আছে"; return; }
+    let bkNum = prompt("বিকাশ নাম্বার দিন যেখান থেকে টাকা পাঠাবেন:");
+    if(!bkNum){ msgDiv.style.color="red"; msgDiv.innerText="বিকাশ নাম্বার দেওয়া হয়নি"; return; }
+    balance -= amt;
+    updateUserBalance();
+    msgDiv.style.color="green"; msgDiv.innerText=`Withdraw Successful! Balance: ${balance}`;
+    document.getElementById('amount').value='';
+}
+
+// ===== Buy Plan =====
+function buyPlan(index){
+    const plan = plans[index];
+    const msgDiv = document.getElementById(`plan-msg-${index}`);
+    if(currentUser.plans.includes(plan.name)){
+        msgDiv.style.color="red";
+        msgDiv.innerText="You already bought this plan!";
+        return;
+    }
+    if(balance<plan.deposit){
+        msgDiv.style.color="red";
+        msgDiv.innerText="Balance কম আছে, Deposit করুন!";
+        return;
+    }
+    balance -= plan.deposit;
+    updateUserBalance();
+    currentUser.plans.push(plan.name);
+    localStorage.setItem('currentUser',JSON.stringify(currentUser));
+    msgDiv.style.color="green";
+    msgDiv.innerText="Plan purchased successfully!";
+}
+
+// ===== Place Bet =====
+function placeBet(){
+    const betMsg = document.getElementById('bet-msg');
+    let amt = parseInt(document.getElementById('bet-amount').value);
+    if(isNaN(amt)|| amt<=0){ betMsg.style.color="red"; betMsg.innerText="ঠিকভাবে টাকা লিখুন"; return; }
+    if(amt>balance){ betMsg.style.color="red"; betMsg.innerText="Balance কম আছে"; return; }
+    let choice = document.getElementById('bet-option').value;
+    let result = Math.random() < 0.5 ? "win" : "lose";
+    if(choice === result){
+        balance += amt*2;
+        betMsg.style.color="green";
+        betMsg.innerText=`আপনি জিতেছেন! নতুন Balance: ${balance}`;
+    } else {
+        balance -= amt;
+        betMsg.style.color="red";
+        betMsg.innerText=`আপনি হেরেছেন! নতুন Balance: ${balance}`;
+    }
+    updateUserBalance();
+}
+
+// ===== Update balance =====
+function updateUserBalance(){
+    document.getElementById('balance').innerText = balance;
+    currentUser.balance = balance;
+    let idx = users.findIndex(u=>u.email===currentUser.email);
+    users[idx]=currentUser;
+    localStorage.setItem('users',JSON.stringify(users));
+}
+
+// ===== Auto-login on reload =====
+window.onload = ()=>{
+    if(currentUser){
+        document.getElementById('auth-section').style.display="none";
+        document.getElementById('bank-section').style.display="block";
+        document.getElementById('plans-section').style.display="block";
+        document.getElementById('betting-section').style.display="block";
+        document.getElementById('balance').innerText = balance;
+        renderPlans();
+    }
+};
+</script>
+
+</body>
+</html>
